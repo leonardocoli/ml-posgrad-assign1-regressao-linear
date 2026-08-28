@@ -1,0 +1,14 @@
+# Normaliza finais de linha: o repo guarda LF, o Windows recebe CRLF na cópia local.
+* text=auto
+
+# Estes rodam dentro do container Linux -- CRLF quebraria o shebang.
+*.sh text eol=lf
+Dockerfile text eol=lf
+docker-compose.yml text eol=lf
+
+# Windows-only, mantém CRLF.
+*.ps1 text eol=crlf
+
+# Binários: nunca converter.
+*.png binary
+*.pdf binary
