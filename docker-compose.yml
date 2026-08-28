@@ -1,0 +1,27 @@
+services:
+  # O que o professor roda: testes + todos os experimentos, saída em ./outputs
+  entrega:
+    build:
+      context: .
+      target: base
+    volumes:
+      - ./outputs:/app/outputs
+    command: ["sh", "-c", "pytest -q && python main.py"]
+
+  # Só a suíte de testes (iteração rápida durante o desenvolvimento)
+  testes:
+    build:
+      context: .
+      target: base
+    command: ["pytest", "-v"]
+
+  # Ambiente interativo. Publicado só em 127.0.0.1, sem exposição na rede.
+  lab:
+    build:
+      context: .
+      target: lab
+    ports:
+      - "127.0.0.1:8888:8888"
+    volumes:
+      - ./outputs:/app/outputs
+      - ./notebooks:/app/notebooks
