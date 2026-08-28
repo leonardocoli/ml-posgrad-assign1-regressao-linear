@@ -115,6 +115,39 @@ def executar() -> dict:
         linhas,
     )
 
+    # --- item (b): a evidência da OSCILAÇÃO --------------------------------
+    # O gráfico de J não mostra e não pode mostrar oscilação: J é quadrática no
+    # erro, logo cresce monotonicamente mesmo quando theta_1 salta de um lado ao
+    # outro do mínimo. A oscilação só aparece acompanhando os parâmetros.
+    # Com alpha=0.9 o erro de theta_1 é multiplicado por 1 - alpha*lambda_max
+    # = -1.7545 a cada época: módulo > 1 diverge, sinal negativo oscila.
+    # Já theta_0 tem fator 1 - 0.9*1.0 = 0.1 e converge normalmente -- a
+    # estabilidade é propriedade de cada autovalor, não do passo isolado.
+    N_OSC = 7
+    osc = train_gradient_descent(
+        config.THETA_INICIAL, xs, ys, alpha=0.9, max_epochs=N_OSC,
+        backend="vetorizado", epocas_snapshot=tuple(range(N_OSC + 1)),
+    )
+    t1_otimo = equacao_normal(xs, ys)[1]
+    fator_teorico = 1 - 0.9 * diag["lambda_max"]
+
+    linhas_osc, detalhe_osc = [], []
+    for e in range(N_OSC + 1):
+        t0, t1 = osc.snapshots[e]
+        erro = t1 - t1_otimo
+        anterior = osc.snapshots[e - 1][1] - t1_otimo if e else None
+        razao = erro / anterior if anterior else None
+        linhas_osc.append([e, t0, t1, erro, "—" if razao is None else f"{razao:.4f}"])
+        detalhe_osc.append({"epoca": e, "theta_0": t0, "theta_1": t1,
+                            "erro_theta_1": erro, "razao": razao})
+
+    io_utils.emitir(
+        "exp2_oscilacao_alpha09",
+        "Experimento 2 (b) — a oscilação com alpha = 0.9 (primeiras épocas)",
+        ["Época", "theta_0", "theta_1", "erro theta_1", "razão c/ época anterior"],
+        linhas_osc,
+    )
+
     convergiram = [al for al, d in detalhes.items() if d["epocas_ate_J_otimo"] is not None]
     melhor = min(convergiram, key=lambda al: detalhes[al]["epocas_ate_J_otimo"]) if convergiram else None
 
@@ -127,6 +160,15 @@ def executar() -> dict:
         "J_otimo": j_otimo,
         "por_alpha": detalhes,
         "melhor_compromisso": melhor,
+        "oscilacao_alpha09": {
+            "fator_teorico": fator_teorico,
+            "theta_1_otimo": t1_otimo,
+            "fator_theta_0": 1 - 0.9 * diag["lambda_min"],
+            "por_epoca": detalhe_osc,
+            "observacao": "razão constante e negativa: |.| > 1 diverge, sinal < 0 "
+                          "oscila. theta_0 converge no mesmo treino (fator 0.1), "
+                          "logo a estabilidade é por autovalor, não do passo.",
+        },
     }
     io_utils.registrar("exp2_taxa_aprendizagem", resultado)
     return resultado

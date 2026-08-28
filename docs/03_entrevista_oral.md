@@ -68,7 +68,11 @@ O que ler:
 - **Crescente** → α acima do limite de estabilidade (a curva de α = 0.9).
 - **Decrescente mas ainda em queda no fim** → convergindo, lento demais para o
   orçamento de épocas (α = 0.0001).
-- **Oscilando** → α próximo do limite; o método passa do ponto e volta.
+
+**Armadilha — o gráfico de `J` NÃO mostra oscilação, e não pode mostrar.** `J` é
+quadrática no erro: mesmo que θ₁ salte de um lado ao outro do mínimo, `J` cresce
+monotonicamente. Se alguém disser "α = 0.9 oscilou" apontando para essa curva,
+está lendo errado. A evidência da oscilação está na próxima pergunta.
 
 A linha pontilhada horizontal marca `J*` — o mínimo alcançável, calculado
 independentemente pela equação normal.
@@ -91,6 +95,41 @@ Nesta base, `λ_max = 3.06` → **α_crit = 0.653**.
 
 Melhor entre os cinco: **α = 0.1**. (O ótimo teórico seria 0.49, mas não está na
 lista do enunciado.)
+
+#### "α = 0.9 divergiu ou oscilou?" — as duas coisas, e dá para provar
+
+O fator é `1 − 0.9·3.0606 = −1.7545`. **Módulo maior que 1** → diverge. **Sinal
+negativo** → o erro troca de lado a cada época, ou seja, oscila. São duas
+propriedades do mesmo número.
+
+A evidência está em `outputs/tabelas/exp2_oscilacao_alpha09.csv` — não no gráfico
+de `J`, que é cego para isso:
+
+| Época | θ₀ | θ₁ | θ₁ − θ₁* | razão |
+|---|---|---|---|---|
+| 0 | 0,0000 | 0,0000 | −0,7765 | — |
+| 1 | 1,5353 | 2,1390 | +1,3625 | −1,7545 |
+| 2 | 1,6888 | −1,6140 | −2,3905 | −1,7545 |
+| 3 | 1,7042 | 4,9707 | +4,1942 | −1,7545 |
+| 4 | 1,7057 | −6,5824 | −7,3589 | −1,7545 |
+| 5 | 1,7059 | 13,6881 | +12,9116 | −1,7545 |
+| 6 | 1,7059 | −21,8774 | −22,6540 | −1,7545 |
+| 7 | 1,7059 | 40,5239 | +39,7474 | −1,7545 |
+
+Duas leituras, e a segunda é a mais forte:
+
+1. A razão entre erros consecutivos é **−1.7545 em todas as épocas** — o fator
+   `1 − αλ_max` previsto, medido direto, sem ajuste.
+2. **Só uma componente diverge.** Na direção de θ₀ o fator é `1 − 0.9·1.0 = 0.1`,
+   que contrai: θ₀ estaciona em 1,7059 na época 5 e fica lá enquanto θ₁ explode.
+   O mesmo α, no mesmo treino, converge numa direção e diverge na outra.
+
+**A conclusão que vale a nota:** estabilidade não é propriedade do passo, é
+propriedade de cada autovalor da Hessiana. `α_crit = 2/λ_max` é justamente o
+ponto em que a *pior* direção deixa de contrair.
+
+Travado em teste: `tests/test_convergencia.py::test_alpha_09_oscila_nao_apenas_diverge`
+e `::test_alpha_09_theta0_converge_enquanto_theta1_explode`.
 
 ---
 

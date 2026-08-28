@@ -47,6 +47,49 @@ def test_alpha_acima_do_critico_diverge(base):
     assert r.divergiu
 
 
+def test_alpha_09_oscila_nao_apenas_diverge(base):
+    """Secao 5.2 item (b): a divergência com alpha=0.9 é OSCILATÓRIA.
+
+    O erro de theta_1 é multiplicado por (1 - alpha*lambda_max) = -1.7545 por
+    época: módulo > 1 faz divergir, sinal negativo faz alternar o lado do mínimo.
+    O gráfico de J não revela isso -- J é quadrática no erro, logo cresce
+    monotonicamente mesmo com theta_1 saltando de um lado ao outro.
+    """
+    xs, ys = base
+    n = 7
+    diag = diagnostico_convergencia(xs)
+    fator = 1 - 0.9 * diag["lambda_max"]
+    assert fator == pytest.approx(-1.7545, abs=1e-4)
+    assert abs(fator) > 1.0, "módulo > 1: diverge"
+    assert fator < 0.0, "sinal negativo: oscila"
+
+    r = train_gradient_descent((0.0, 0.0), xs, ys, alpha=0.9, max_epochs=n,
+                               backend="vetorizado",
+                               epocas_snapshot=tuple(range(n + 1)))
+    t1_otimo = equacao_normal(xs, ys)[1]
+    erros = [r.snapshots[e][1] - t1_otimo for e in range(n + 1)]
+
+    for e in range(1, n + 1):
+        assert erros[e] / erros[e - 1] == pytest.approx(fator, rel=1e-9)
+        assert erros[e] * erros[e - 1] < 0, f"época {e}: sinal não alternou"
+
+
+def test_alpha_09_theta0_converge_enquanto_theta1_explode(base):
+    """Mesmo treino, mesmo alpha: uma direção contrai e a outra diverge.
+
+    A estabilidade é propriedade de cada autovalor da Hessiana, não do passo.
+    theta_0 tem fator 1 - 0.9*1.0 = 0.1 (contrai); theta_1 tem -1.7545.
+    """
+    xs, ys = base
+    n = 7
+    r = train_gradient_descent((0.0, 0.0), xs, ys, alpha=0.9, max_epochs=n,
+                               backend="vetorizado",
+                               epocas_snapshot=tuple(range(n + 1)))
+    t0_otimo, t1_otimo = equacao_normal(xs, ys)
+    assert abs(r.snapshots[n][0] - t0_otimo) < 1e-5, "theta_0 deveria ter convergido"
+    assert abs(r.snapshots[n][1] - t1_otimo) > 10.0, "theta_1 deveria ter explodido"
+
+
 def test_normalizacao_deixa_a_hessiana_identidade(base):
     """kappa cai de ~3.06 para 1.0 e alpha_critico sobe de ~0.65 para 2.0."""
     xs, _ = base
