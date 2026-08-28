@@ -1,0 +1,4 @@
+# Versões pinadas: a máquina do professor tem de reproduzir os mesmos números.
+numpy==2.2.1
+matplotlib==3.10.0
+pytest==8.3.4
